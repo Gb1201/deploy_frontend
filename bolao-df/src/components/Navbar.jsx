@@ -19,12 +19,13 @@ export default function Navbar() {
   return (
     <>
       {/* Desktop */}
-      <nav className="navbar">
+      <nav className="navbar" aria-label="Navegação principal">
         <div className="navbar-inner">
           <NavLink to="/" className="navbar-logo">
             <img src="/logo.png" alt="DF FLA News" className="navbar-logo-icon" />
             <span className="navbar-logo-text">
               DF FLA <span>NEWS</span>
+              <span className="navbar-season">2027</span>
             </span>
           </NavLink>
 
@@ -47,7 +48,6 @@ export default function Navbar() {
               <button
                 onClick={logout}
                 className="navbar-link"
-                style={{ background: "none", border: "none", cursor: "pointer" }}
                 title="Sair do modo admin"
               >
                 <LogOut size={15} strokeWidth={2} />
@@ -67,8 +67,8 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="bottom-nav">
+      {/* Mobile — cápsula flutuante */}
+      <nav className="bottom-nav" aria-label="Navegação principal">
         {links.map(({ to, label, Icon }) => (
           <NavLink
             key={to}

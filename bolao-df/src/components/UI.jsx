@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { X, CheckCircle2, XCircle } from "lucide-react";
-import { initials, STATUS_META } from "../utils";
+import { initials, STATUS_META, crestCode, isFla } from "../utils";
 
 // ── ToastContainer ────────────────────────────────────────────
 export function ToastContainer({ toasts }) {
@@ -22,8 +22,11 @@ export function ToastContainer({ toasts }) {
 // ── Spinner ───────────────────────────────────────────────────
 export function Spinner() {
   return (
-    <div className="spinner-wrap">
-      <div className="spinner" />
+    <div className="spinner-wrap" role="status" aria-label="Carregando">
+      <div className="spinner-orbit">
+        <img src="/logo.png" alt="" className="spinner-logo" />
+        <div className="spinner" />
+      </div>
     </div>
   );
 }
@@ -39,6 +42,15 @@ export function Avatar({ nome, size = "md" }) {
   return (
     <div className={`avatar ${size === "lg" ? "avatar-lg" : ""}`}>
       {initials(nome)}
+    </div>
+  );
+}
+
+// ── Crest (escudo em monograma) ─────────────────────────────────
+export function Crest({ name }) {
+  return (
+    <div className={`crest ${isFla(name) ? "is-fla" : ""}`} aria-hidden="true">
+      {crestCode(name)}
     </div>
   );
 }

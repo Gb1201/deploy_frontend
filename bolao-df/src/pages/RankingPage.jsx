@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Trophy, Search, X, ChevronUp, ChevronDown,
-  ArrowUp, ArrowDown, Minus, Star, Crown,
+  ArrowUp, ArrowDown, Minus, Star, Crown, Target,
 } from "lucide-react";
 import { participantesApi } from "../api";
 import Podium from "../components/Podium";
@@ -73,6 +73,13 @@ export default function RankingPage() {
   }, []);
 
   const top3 = ranking.slice(0, 3);
+  const maxPts = ranking[0]?.totalPontos || 1;
+
+  // Painel "sua posição": quem eu sou, quanto falta pro líder e pro de cima
+  const me = ranking.find((p) => String(p.participanteId) === String(meuId));
+  const acima = me && me.posicao > 1 ? ranking[me.posicao - 2] : null;
+  const gapLider = me ? ranking[0].totalPontos - me.totalPontos : 0;
+  const gapAcima = me && acima ? acima.totalPontos - me.totalPontos : 0;
 
   const displayList = useMemo(() => {
     let list = scope === "top10" ? ranking.slice(0, 10) : ranking;
@@ -108,12 +115,15 @@ export default function RankingPage() {
 
   return (
     <div className="container page">
-      <div className="section-header" style={{ marginBottom: 18 }}>
-        <h2 className="section-title bebas">Classificação</h2>
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">Temporada 2027</span>
+          <h2 className="page-title">Classificação</h2>
+        </div>
         {ranking.length > 0 && (
-          <span style={{ fontSize: 12, color: "var(--text-3)" }}>{ranking.length} jogadores</span>
+          <span className="page-count">{ranking.length} jogadores</span>
         )}
-      </div>
+      </header>
 
       {ranking.length === 0 ? (
         <EmptyState icon={Trophy} message="Nenhum participante na classificação ainda." />
@@ -121,8 +131,42 @@ export default function RankingPage() {
         <>
           {/* Pódio Top 3 */}
           {top3.length >= 1 && (
-            <div className="card" style={{ marginBottom: 20 }}>
+            <div className="card" style={{ marginBottom: 18, paddingTop: 10, overflow: "hidden" }}>
               <Podium top3={top3} />
+            </div>
+          )}
+
+          {/* Sua posição */}
+          {me ? (
+            <div className="me-panel">
+              <div className="me-pos">{me.posicao}<small>°</small></div>
+              <div className="me-info">
+                <span className="eyebrow">Sua posição</span>
+                <div className="me-name">{me.nomeCompleto}</div>
+                <div className="me-chips">
+                  <span className="chip"><b>{me.totalPontos}</b> pts</span>
+                  {me.posicao === 1 ? (
+                    <span className="chip gold"><Crown size={12} /> Você é o líder!</span>
+                  ) : (
+                    <>
+                      <span className="chip"><b>{gapLider}</b> pts do líder</span>
+                      {acima && (
+                        <span className="chip gold">
+                          <Target size={12} />
+                          {gapAcima > 0
+                            ? <>faltam <b>{gapAcima}</b> pts p/ passar {acima.nomeCompleto.split(" ")[0]}</>
+                            : <>empatado em pts com {acima.nomeCompleto.split(" ")[0]} — decide nos exatos</>}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="me-hint">
+              <Star size={16} />
+              Toque na estrela ao lado do seu nome para ver sua posição aqui em cima.
             </div>
           )}
 
@@ -160,20 +204,9 @@ export default function RankingPage() {
           </div>
 
           {/* Legenda das zonas */}
-          <div
-            style={{
-              display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap",
-              marginBottom: 12, fontSize: 12, color: "var(--text-3)",
-            }}
-          >
-            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--green)", display: "inline-block" }} />
-              Pódio (Top 3)
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#F87171", display: "inline-block" }} />
-              Zona de rebaixamento (a partir da {RELEGATION_FROM}ª posição)
-            </span>
+          <div className="zone-legend">
+            <span><i className="zone-dot top" />Pódio (Top 3)</span>
+            <span><i className="zone-dot rel" />Zona de rebaixamento (a partir da {RELEGATION_FROM}ª posição)</span>
           </div>
 
           {/* Tabela completa */}
@@ -208,30 +241,22 @@ export default function RankingPage() {
                         <EmptyState icon={Search} message="Nenhum jogador encontrado." />
                       </td>
                     </tr>
-                  ) : displayList.map((p) => {
+                  ) : displayList.map((p, idx) => {
                     const isMe = String(meuId) === String(p.participanteId);
                     const delta = deltas[p.participanteId];
                     const zone = getZone(p.posicao);
-
-                    const stripeColor =
-                      zone === "top" ? "var(--green)" :
-                      zone === "relegation" ? "#F87171" : "transparent";
-
-                    const rowBg = isMe
-                      ? undefined // a classe rank-row-me já cuida do fundo
-                      : zone === "top" ? "rgba(34,197,94,0.045)"
-                      : zone === "relegation" ? "rgba(248,113,113,0.045)"
-                      : undefined;
+                    const zoneCls = zone === "top" ? "zone-top" : zone === "relegation" ? "zone-rel" : "";
+                    const pct = Math.max(2, Math.round((p.totalPontos / maxPts) * 100));
 
                     return (
                       <tr
                         key={p.participanteId}
-                        className={`rank-row ${isMe ? "rank-row-me" : ""}`}
-                        style={{ background: rowBg, cursor: "default" }}
+                        className={`rank-row ${zoneCls} ${isMe ? "rank-row-me" : ""}`}
+                        style={{ "--i": Math.min(idx, 20) }}
                       >
-                        <td style={{ borderLeft: `3px solid ${stripeColor}` }}>
+                        <td>
                           <span className={`rank-pos ${POS_CLS[p.posicao] || ""}`}>
-                            {p.posicao === 1 && <Crown size={13} style={{ marginRight: 3, verticalAlign: -2 }} />}
+                            {p.posicao === 1 && <Crown size={13} style={{ marginRight: 3, verticalAlign: 2 }} />}
                             {p.posicao}°
                           </span>
                           {delta > 0 && <span className="delta delta-up"><ArrowUp size={11} />{delta}</span>}
@@ -241,8 +266,13 @@ export default function RankingPage() {
                         <td>
                           <div className="rank-player">
                             <Avatar nome={p.nomeCompleto} />
-                            <span style={{ fontWeight: 500 }}>{p.nomeCompleto}</span>
-                            {isMe && <span className="badge badge-ativa">Você</span>}
+                            <div className="rank-player-info">
+                              <div className="rank-player-name">
+                                {p.nomeCompleto}
+                                {isMe && <span className="badge badge-ativa">Você</span>}
+                              </div>
+                              <div className="rank-bar"><i style={{ width: `${pct}%` }} /></div>
+                            </div>
                           </div>
                         </td>
                         <td className="col-num">
@@ -251,20 +281,7 @@ export default function RankingPage() {
                         <td className="col-num" style={{ color: "var(--text-2)" }}>{p.totalJogos}</td>
                         <td className="col-num" style={{ color: "var(--text-2)" }}>{p.totalVitorias}</td>
                         <td className="col-num">
-                          <span
-                            style={{
-                              fontSize: 11,
-                              fontWeight: 600,
-                              padding: "3px 9px",
-                              borderRadius: 100,
-                              background: p.taxaVitoria >= 50
-                                ? "var(--green-dim)"
-                                : "rgba(255,255,255,0.06)",
-                              color: p.taxaVitoria >= 50
-                                ? "var(--green-text)"
-                                : "var(--text-3)",
-                            }}
-                          >
+                          <span className={`rank-pct ${p.taxaVitoria >= 50 ? "good" : ""}`}>
                             {p.taxaVitoria}%
                           </span>
                         </td>
@@ -291,24 +308,23 @@ export default function RankingPage() {
           </div>
 
           {/* Legenda pontuação */}
-          <div className="card" style={{ marginTop: 16 }}>
-            <div
-              className="section-title bebas"
-              style={{ fontSize: 16, marginBottom: 14 }}
-            >
-              Sistema de pontuação
+          <div style={{ marginTop: 28 }}>
+            <div className="section-header" style={{ marginBottom: 14 }}>
+              <h3 className="section-title" style={{ fontSize: 22 }}>Sistema de pontuação</h3>
             </div>
-            <div className="scoring-row">
-              <span className="pts-badge pts-3">3pts</span>
-              <span style={{ color: "var(--text-2)", fontSize: 14 }}>Acertou o placar exato</span>
-            </div>
-            <div className="scoring-row">
-              <span className="pts-badge pts-1">1pt</span>
-              <span style={{ color: "var(--text-2)", fontSize: 14 }}>Acertou apenas os gols do Flamengo</span>
-            </div>
-            <div className="scoring-row">
-              <span className="pts-badge pts-0">0pts</span>
-              <span style={{ color: "var(--text-2)", fontSize: 14 }}>Não acertou nenhum critério</span>
+            <div className="scoring-grid">
+              <div className="scoring-tile t3">
+                <span className="big">3<small>PTS</small></span>
+                <p>Acertou o placar exato</p>
+              </div>
+              <div className="scoring-tile t1">
+                <span className="big">1<small>PT</small></span>
+                <p>Acertou apenas os gols do Flamengo</p>
+              </div>
+              <div className="scoring-tile t0">
+                <span className="big">0<small>PTS</small></span>
+                <p>Não acertou nenhum critério</p>
+              </div>
             </div>
           </div>
         </>

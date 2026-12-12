@@ -28,24 +28,14 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="container page" style={{ maxWidth: 380, marginTop: 40 }}>
-      <div
-        className="card"
-        style={{ display: "flex", flexDirection: "column", gap: 20, padding: 28 }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-          <img
-            src="/logo.png"
-            alt="DF FLA News"
-            style={{
-              width: 56, height: 56, borderRadius: "50%", objectFit: "cover",
-              border: "2px solid rgba(204,0,0,0.45)",
-              boxShadow: "0 0 0 5px rgba(204,0,0,0.08)",
-            }}
-          />
-          <h2 className="section-title bebas" style={{ margin: 0 }}>Área do Administrador</h2>
-          <p style={{ color: "var(--text-2)", fontSize: 13, textAlign: "center", margin: 0 }}>
-            Acesso restrito. Informe a senha para gerenciar partidas e jogadores.
+    <div className="container page login-wrap">
+      <div className="login-card">
+        <div className="login-head">
+          <img src="/logo.png" alt="DF FLA News" className="login-badge" />
+          <span className="eyebrow">Acesso restrito</span>
+          <h2 className="login-title">Vestiário</h2>
+          <p className="login-sub">
+            Área do administrador. Informe a senha para gerenciar partidas e jogadores.
           </p>
         </div>
 
@@ -91,7 +81,7 @@ export default function AdminLoginPage() {
           )}
 
           <button type="submit" className="btn btn-primary" disabled={!password || loading}>
-            {loading ? "Verificando…" : "Entrar"}
+            {loading ? "Verificando…" : "Entrar em campo"}
           </button>
         </form>
       </div>
