@@ -35,7 +35,7 @@ export default function PartidaCard({ partida, actions, children }) {
         {/* Confronto */}
         <div className="partida-matchup">
           <div className="partida-side">
-            <Crest name={partida.timeCasa} />
+            <Crest name={partida.timeCasa} src={partida.escudoAdversario} />
             <span className="partida-team">{partida.timeCasa}</span>
           </div>
 
@@ -50,7 +50,7 @@ export default function PartidaCard({ partida, actions, children }) {
           )}
 
           <div className="partida-side">
-            <Crest name={partida.timeFora} />
+            <Crest name={partida.timeFora} src={partida.escudoAdversario} />
             <span className="partida-team">{partida.timeFora}</span>
           </div>
         </div>

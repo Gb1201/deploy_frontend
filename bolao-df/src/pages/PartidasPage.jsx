@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { partidasApi, jogadoresApi } from "../api";
 import PartidaCard from "../components/PartidaCard";
+import EscudoPicker from "../components/EscudoPicker";
 import { Modal, ScoreStepper, ScorersPicker, Spinner, EmptyState } from "../components/UI";
 import { flaGols, prepararArtilheiros } from "../utils";
 import { useAuth } from "../auth/AuthContext";
@@ -298,9 +299,9 @@ function PartidasPageStyles() {
 }
 
 // ── Modal: Nova Partida ───────────────────────────────────────
-function NovaPartidaModal({ onClose, onSave }) {
+function NovaPartidaModal({ onClose, onSave, historico = [] }) {
   const [form, setForm] = useState({
-    tipo: "Casa", adversario: "", data: "", horario: "", estadio: "",
+    tipo: "Casa", adversario: "", data: "", horario: "", estadio: "", escudoAdversario: "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -355,6 +356,13 @@ function NovaPartidaModal({ onClose, onSave }) {
             onChange={(e) => set("adversario", e.target.value)}
           />
         </div>
+
+        <EscudoPicker
+          nome={form.adversario}
+          value={form.escudoAdversario}
+          onChange={(url) => set("escudoAdversario", url)}
+          historico={historico}
+        />
 
         <div className="grid-2">
           <div className="field">
@@ -694,7 +702,7 @@ export default function PartidasPage({ toast }) {
       )}
 
       {showNova && (
-        <NovaPartidaModal onClose={() => setShowNova(false)} onSave={handleCadastrar} />
+        <NovaPartidaModal onClose={() => setShowNova(false)} onSave={handleCadastrar} historico={partidas} />
       )}
       {resultado && (
         <ResultadoModal

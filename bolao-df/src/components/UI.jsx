@@ -47,9 +47,74 @@ export function Avatar({ nome, size = "md" }) {
 }
 
 // ── Crest (escudo em monograma) ─────────────────────────────────
-export function Crest({ name }) {
+// Escudo do Flamengo: 1) arquivo public/escudos/flamengo.png (se existir)
+// 2) busca automática no TheSportsDB (guardada no navegador) 3) monograma.
+// Adversário: URL salva na partida (src), senão monograma.
+let flaEscudoPromise = null;
+function buscarEscudoFlamengo() {
+  try {
+    const salvo = localStorage.getItem("escudoFlamengo");
+    if (salvo) return Promise.resolve(salvo);
+  } catch { /* sem storage */ }
+  if (!flaEscudoPromise) {
+    flaEscudoPromise = fetch("https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=Flamengo")
+      .then((r) => r.json())
+      .then((j) => {
+        const times = (j.teams || []).filter(
+          (t) => t.strBadge && (!t.strSport || t.strSport === "Soccer") && t.strCountry === "Brazil"
+        );
+        const alvo =
+          times.find((t) => (t.strTeam || "").trim().toLowerCase() === "flamengo") ||
+          times.find((t) => /flamengo/i.test(t.strTeam || ""));
+        const url = alvo?.strBadge || "";
+        if (url) { try { localStorage.setItem("escudoFlamengo", url); } catch { /* ok */ } }
+        return url;
+      })
+      .catch(() => { flaEscudoPromise = null; return ""; });
+  }
+  return flaEscudoPromise;
+}
+
+export function Crest({ name, src }) {
+  const fla = isFla(name);
+  const [url, setUrl] = useState(fla ? "/escudos/flamengo.png" : src);
+  const [tentouApi, setTentouApi] = useState(false);
+
+  useEffect(() => {
+    setUrl(fla ? "/escudos/flamengo.png" : src);
+    setTentouApi(false);
+  }, [fla, src]);
+
+  const falhou = () => {
+    if (fla && !tentouApi) {
+      setTentouApi(true);
+      setUrl("");
+      buscarEscudoFlamengo().then((u) => setUrl(u || ""));
+    } else {
+      setUrl("");
+    }
+  };
+
+  if (url) {
+    return (
+      <div
+        className="crest"
+        style={{ background: "rgba(255,255,255,0.08)", padding: 7, boxSizing: "border-box" }}
+        aria-hidden="true"
+      >
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={falhou}
+          style={{ width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      </div>
+    );
+  }
   return (
-    <div className={`crest ${isFla(name) ? "is-fla" : ""}`} aria-hidden="true">
+    <div className={`crest ${fla ? "is-fla" : ""}`} aria-hidden="true">
       {crestCode(name)}
     </div>
   );
