@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, BarChart2, Pencil, UserX, Users, Crown, Medal, Phone, Target } from "lucide-react";
 import { participantesApi, palpitesApi } from "../api";
-import { Avatar, Modal, Spinner, PtsBadge, EmptyState } from "../components/UI";
+import { Avatar, Modal, Spinner, PtsBadge, EmptyState, ScorersList } from "../components/UI";
 import { useAuth } from "../auth/AuthContext";
 
 // ── Estilos locais (apenas layout/animação, paleta original) ──
@@ -302,8 +302,9 @@ function PalpitesModal({ participante, onClose }) {
               <div style={{ fontSize: 12, color: "var(--text-2)" }}>
                 Palpite: {p.palpiteGolsCasa} × {p.palpiteGolsFora}
               </div>
+              <ScorersList nomes={p.artilheiros} />
             </div>
-            <PtsBadge pts={p.pontos} />
+            <PtsBadge pts={p.pontosBase ?? p.pontos} extra={p.pontosExtra ?? 0} />
           </div>
         ))
       )}

@@ -43,3 +43,25 @@ export const STATUS_META = {
   ENCERRADA: { cls: "badge-encerrada", label: "Encerrada" },
   CANCELADA: { cls: "badge-cancelada", label: "Cancelada" },
 };
+
+// Gols do Flamengo num placar (home/away) conforme o mando da partida.
+export const flaGols = (partida, home, away) =>
+  isFla(partida?.timeCasa) ? home : away;
+
+// Valida os artilheiros escolhidos (um por gol do Flamengo).
+// Nenhum preenchido -> ok (sem palpite de artilheiro). Parcial -> invalido.
+export const prepararArtilheiros = (slots, count) => {
+  const lista = Array.from({ length: count }, (_, i) => slots?.[i] ?? "");
+  const preenchidos = lista.filter(Boolean).length;
+  if (preenchidos === 0) return { ok: true, lista: [] };
+  if (preenchidos < count) return { ok: false, lista: [] };
+  return { ok: true, lista };
+};
+
+// "Saúl Ñíguez" -> "saul-niguez"
+export const slugJogador = (nome = "") =>
+  nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+// Foto fica em public/jogadores/<slug>.<ext>
+export const fotoJogador = (nome, ext = "jpg") => `/jogadores/${slugJogador(nome)}.${ext}`;

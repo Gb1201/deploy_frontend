@@ -41,6 +41,11 @@ export const partidasApi = {
   resultado:    (id, b)  => api.patch(`/partidas/${id}/resultado`, b),
 };
 
+// ── Jogadores (elenco do Flamengo + "Gol contra") ─────────────
+export const jogadoresApi = {
+  listar: () => api.get("/jogadores"),
+};
+
 // ── Palpites ──────────────────────────────────────────────────
 export const palpitesApi = {
   registrar:        (body) => api.post("/palpites", body),

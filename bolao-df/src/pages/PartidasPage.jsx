@@ -3,9 +3,10 @@ import {
   Plus, Play, X, CheckSquare, Calendar, LogOut, ShieldCheck,
   Trophy, Clock, Radio, Flag, Home as HomeIcon, Plane,
 } from "lucide-react";
-import { partidasApi } from "../api";
+import { partidasApi, jogadoresApi } from "../api";
 import PartidaCard from "../components/PartidaCard";
-import { Modal, ScoreStepper, Spinner, EmptyState } from "../components/UI";
+import { Modal, ScoreStepper, ScorersPicker, Spinner, EmptyState } from "../components/UI";
+import { flaGols, prepararArtilheiros } from "../utils";
 import { useAuth } from "../auth/AuthContext";
 
 // ── Estilos locais (apenas layout/animação, nenhuma cor nova) ──
@@ -393,11 +394,26 @@ function ResultadoModal({ partida, onClose, onSave }) {
     away: partida.golsTimeFora ?? 0,
   });
   const [saving, setSaving] = useState(false);
+  const [jogadores, setJogadores] = useState([]);
+  const [artilheiros, setArtilheiros] = useState(partida.artilheiros ?? []);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    jogadoresApi.listar().then(setJogadores).catch(() => setJogadores([]));
+  }, []);
+
+  const golsFla = flaGols(partida, score.home, score.away);
 
   const handleSave = async () => {
+    const art = prepararArtilheiros(artilheiros, golsFla);
+    if (!art.ok) {
+      setErro(`Escolha o autor de cada um dos ${golsFla} gol(s) do Flamengo, ou deixe todos em branco.`);
+      return;
+    }
+    setErro("");
     setSaving(true);
     try {
-      await onSave({ golsTimeCasa: score.home, golsTimeFora: score.away });
+      await onSave({ golsTimeCasa: score.home, golsTimeFora: score.away, artilheiros: art.lista });
     } finally { setSaving(false); }
   };
 
@@ -421,12 +437,24 @@ function ResultadoModal({ partida, onClose, onSave }) {
         away={score.away}
         onChange={setScore}
       />
+      <ScorersPicker
+        count={golsFla}
+        value={artilheiros}
+        onChange={setArtilheiros}
+        options={jogadores}
+        label="Quem fez os gols do Flamengo?"
+        hint='Use "Gol contra" para gol do adversário contra o próprio gol. Sem artilheiros, ninguém recebe o ponto extra.'
+      />
+      {erro && (
+        <div style={{ marginTop: 10, fontSize: 13, color: "var(--red-light)" }}>{erro}</div>
+      )}
       <div className="info-box pp-info-box" style={{ marginTop: 12, padding: 12 }}>
         <Trophy size={16} style={{ marginTop: 2, flexShrink: 0 }} />
         <span>
           Ao confirmar, os palpites serão calculados automaticamente:{" "}
           <strong style={{ color: "var(--gold)" }}>3pts</strong> placar exato ·{" "}
-          <strong style={{ color: "var(--green-text)" }}>1pt</strong> gols do Flamengo
+          <strong style={{ color: "var(--green-text)" }}>1pt</strong> gols do Flamengo ·{" "}
+          <strong style={{ color: "var(--gold)" }}>+1pt</strong> extra por acertar todos os artilheiros
         </span>
       </div>
     </Modal>

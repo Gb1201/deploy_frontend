@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Send, PenLine, Users, ListChecks } from "lucide-react";
-import { palpitesApi, partidasApi, participantesApi } from "../api";
+import { palpitesApi, partidasApi, participantesApi, jogadoresApi } from "../api";
 import {
-  ScoreStepper, Spinner, PtsBadge, EmptyState, Avatar, StatusBadge,
+  ScoreStepper, ScorersPicker, ScorersList, Spinner, PtsBadge, EmptyState, Avatar, StatusBadge,
 } from "../components/UI";
-import { fmtDate, fmtTime } from "../utils";
+import { fmtDate, fmtTime, flaGols, prepararArtilheiros } from "../utils";
 
 export default function PalpitesPage({ toast }) {
   const location = useLocation();
@@ -22,10 +22,16 @@ export default function PalpitesPage({ toast }) {
   const [participanteId, setParticipanteId] = useState("");
   const [score, setScore]                   = useState({ home: 0, away: 0 });
   const [saving, setSaving]                 = useState(false);
+  const [jogadores,   setJogadores]         = useState([]);
+  const [artilheiros, setArtilheiros]       = useState([]);
 
   useEffect(() => {
-    Promise.all([partidasApi.disponiveis(), participantesApi.listar()])
-      .then(([p, part]) => { setPartidas(p); setParticipantes(part); })
+    Promise.all([
+      partidasApi.disponiveis(),
+      participantesApi.listar(),
+      jogadoresApi.listar().catch(() => []),
+    ])
+      .then(([p, part, jog]) => { setPartidas(p); setParticipantes(part); setJogadores(jog); })
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,6 +63,12 @@ export default function PalpitesPage({ toast }) {
     if (!participanteId || !selectedId) {
       toast("Selecione participante e partida", "error"); return;
     }
+    const golsFla = flaGols(partida, score.home, score.away);
+    const art = prepararArtilheiros(artilheiros, golsFla);
+    if (!art.ok) {
+      toast(`Escolha o autor de cada um dos ${golsFla} gol(s) do Flamengo, ou deixe todos em branco`, "error");
+      return;
+    }
     setSaving(true);
     try {
       await palpitesApi.registrar({
@@ -64,10 +76,12 @@ export default function PalpitesPage({ toast }) {
         partidaId: selectedId,
         palpiteGolsCasa: score.home,
         palpiteGolsFora: score.away,
+        artilheiros: art.lista,
       });
       toast("Palpite registrado!", "success");
       setParticipanteId("");
       setScore({ home: 0, away: 0 });
+      setArtilheiros([]);
       const fresh = await palpitesApi.porPartida(selectedId);
       setPalpites(fresh);
     } catch (e) {
@@ -138,6 +152,14 @@ export default function PalpitesPage({ toast }) {
               <span className="bebas" style={{ fontSize: 22, color: "var(--text-3)" }}>×</span>
               <span className="partida-team">{partida.timeFora}</span>
             </div>
+            {partida.artilheiros?.length > 0 && (
+              <div style={{ marginTop: 10, textAlign: "center", fontSize: 12, color: "var(--text-2)" }}>
+                ⚽ Gols do Flamengo
+                <div style={{ display: "flex", justifyContent: "center" }}>
+                  <ScorersList nomes={partida.artilheiros} size={24} />
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -186,6 +208,15 @@ export default function PalpitesPage({ toast }) {
                 home={score.home}
                 away={score.away}
                 onChange={setScore}
+              />
+
+              <ScorersPicker
+                count={flaGols(partida, score.home, score.away)}
+                value={artilheiros}
+                onChange={setArtilheiros}
+                options={jogadores}
+                label="Quem faz os gols do Flamengo?"
+                hint="Opcional: acerte todos os autores e ganhe 1 ponto extra."
               />
 
               <button
@@ -242,7 +273,8 @@ export default function PalpitesPage({ toast }) {
             <EmptyState icon={PenLine} message="Nenhum palpite ainda." />
           ) : (
             sortedPalpites.map((p) => {
-              const accent = p.pontos === 3 ? "var(--gold)" : p.pontos === 1 ? "var(--green-text)" : "transparent";
+              const base = p.pontosBase ?? p.pontos;
+              const accent = base === 3 ? "var(--gold)" : base === 1 ? "var(--green-text)" : "transparent";
               return (
                 <div
                   key={p.id}
@@ -256,9 +288,10 @@ export default function PalpitesPage({ toast }) {
                       <div style={{ fontSize: 12, color: "var(--text-2)" }}>
                         {p.palpiteGolsCasa} × {p.palpiteGolsFora}
                       </div>
+                      <ScorersList nomes={p.artilheiros} />
                     </div>
                   </div>
-                  <PtsBadge pts={p.pontos} />
+                  <PtsBadge pts={base} extra={p.pontosExtra ?? 0} />
                 </div>
               );
             })
