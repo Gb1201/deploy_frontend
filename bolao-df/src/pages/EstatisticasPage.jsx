@@ -10,6 +10,7 @@ import { fmtDate } from "../utils";
 import {
   Avatar, Crest, Modal, Spinner, EmptyState, CountUp, PlayerPhoto,
 } from "../components/UI";
+import { StatIcon, InlineIcon, PodiumMedal } from "../components/StatIcon";
 import "../styles/estatisticas.css";
 
 const ME_KEY = "dfFlaMeuParticipanteId"; // mesma chave usada na página de Ranking
@@ -17,6 +18,19 @@ const ME_KEY = "dfFlaMeuParticipanteId"; // mesma chave usada na página de Rank
 const TAB_ICONS = {
   artilharia: Trophy, cravadas: Crosshair, assistencias: HandHelping,
   faro: Radar, media: TrendingUp, sequencia: Flame, mvp: Medal,
+};
+const ESTILO_TOM = {
+  alvo: "red", perfeita: "gold", garcom: "green", foguete: "red",
+  retranca: "blue", chamas: "red", base: "green", engrenagem: "silver",
+};
+const CAT_VISUAL = {
+  artilharia:   { icone: "trofeu",  tom: "gold" },
+  cravadas:     { icone: "alvo",    tom: "red" },
+  assistencias: { icone: "garcom",  tom: "green" },
+  faro:         { icone: "faro",    tom: "violet" },
+  media:        { icone: "pontos",  tom: "blue" },
+  sequencia:    { icone: "chamas",  tom: "red" },
+  mvp:          { icone: "craque",  tom: "gold" },
 };
 const POS_CLS = { 1: "gold", 2: "silver", 3: "bronze" };
 const LIMITE_LISTA = 10;
@@ -50,17 +64,19 @@ function Secao({ n, titulo, sub, action, children }) {
 // ── Números gerais ────────────────────────────────────────────
 function Kpis({ k }) {
   const itens = [
-    { v: k.jogos,        l: "Jogos encerrados" },
-    { v: k.palpites,     l: "Palpites avaliados" },
-    { v: k.cravadas,     l: "Gols de placa", destaque: true, nota: `${k.pctCravada}% dos palpites` },
-    { v: k.assist,       l: "Assistências" },
-    { v: k.autores,      l: "Autores acertados" },
-    { v: k.pontos,       l: "Pontos distribuídos" },
+    { v: k.jogos,        l: "Jogos encerrados",    icone: "jogos",    tom: "red" },
+    { v: k.palpites,     l: "Palpites avaliados",  icone: "palpites", tom: "blue" },
+    { v: k.cravadas,     l: "Gols de placa",       icone: "alvo",     tom: "gold", destaque: true, nota: `${k.pctCravada}% dos palpites` },
+    { v: k.assist,       l: "Assistências",        icone: "garcom",   tom: "green" },
+    { v: k.autores,      l: "Autores acertados",   icone: "autores",  tom: "violet" },
+    { v: k.pontos,       l: "Pontos distribuídos", icone: "pontos",   tom: "gold" },
   ];
   return (
     <div className="st-kpis">
       {itens.map((i, idx) => (
-        <div key={i.l} className={`st-kpi ${i.destaque ? "accent" : ""}`} style={{ "--i": idx }}>
+        <div key={i.l} className={`st-kpi tone-${i.tom} ${i.destaque ? "accent" : ""}`} style={{ "--i": idx }}>
+          <StatIcon name={i.icone} tone={i.tom} size={22} className="st-kpi-ico" />
+          <StatIcon name={i.icone} tone={i.tom} size={92} className="st-kpi-ghost" animate={false} />
           <div className="st-kpi-val"><CountUp value={i.v} /></div>
           <div className="st-kpi-lab">{i.l}</div>
           {i.nota && <div className="st-kpi-note">{i.nota}</div>}
@@ -153,6 +169,84 @@ function Placares({ stats, meuId, onAbrir }) {
   );
 }
 
+// ── Pódio de cada categoria ───────────────────────────────────
+const ORDEM_PODIO = [2, 1, 3]; // prata · ouro · bronze
+
+function MiniPodio({ board, meuId, onAbrir, idx }) {
+  const vis = CAT_VISUAL[board.key];
+  const com = board.lista.filter((j) => j.valorBoard > 0);
+  const porPos = (n) => com.filter((j) => j.posicao === n);
+
+  return (
+    <div className={`card st-pod tone-${vis.tom}`} style={{ "--i": idx }}>
+      <div className="st-pod-head">
+        <StatIcon name={vis.icone} tone={vis.tom} size={20} />
+        <div>
+          <h3>{board.label}</h3>
+          <span>{board.unit}</span>
+        </div>
+      </div>
+      <p className="st-pod-desc">{board.desc}{board.nota ? ` ${board.nota}` : ""}</p>
+
+      {com.length === 0 ? (
+        <p className="st-pod-empty">Ninguém pontuou nessa categoria ainda.</p>
+      ) : (
+        <div className="st-pod-stage">
+          {ORDEM_PODIO.map((n) => {
+            const grupo = porPos(n);
+            const empate = grupo.length > 1;
+            const VISIVEIS = 3;
+            const mostra = grupo.slice(0, VISIVEIS);
+            const resto = grupo.length - mostra.length;
+            return (
+              <div key={n} className={`st-pod-col p${n}`}>
+                {grupo.length > 0 ? (
+                  <div className={`st-pod-who ${empate ? "tie" : ""}`}>
+                    <div className="st-pod-avs">
+                      {n === 1 && <InlineIcon name="coroa" size={18} color="var(--gold-2)" style={{ position: "absolute", top: -17, left: "50%", marginLeft: -9 }} />}
+                      {mostra.map((g) => (
+                        <button
+                          key={g.id}
+                          className={`st-pod-av ${String(g.id) === String(meuId) ? "me" : ""}`}
+                          onClick={() => onAbrir(g.id)}
+                          title={g.nome}
+                        >
+                          <Avatar nome={g.nome} />
+                        </button>
+                      ))}
+                      {resto > 0 && <em className="st-pod-more" title={grupo.slice(VISIVEIS).map((g) => g.nome).join(", ")}>+{resto}</em>}
+                    </div>
+                    <b title={grupo.map((g) => g.nome).join(", ")}>
+                      {mostra.map((g) => g.nome.split(" ")[0]).join(", ")}{resto > 0 ? ` +${resto}` : ""}
+                    </b>
+                    <span className="st-pod-val">{fmtVal(grupo[0].valorBoard, board.casas)}</span>
+                    {empate && <small className="st-pod-tie">empate</small>}
+                  </div>
+                ) : (
+                  <span className="st-pod-who ghost" />
+                )}
+                <div className={`st-pod-block ${grupo.length === 0 ? "vago" : ""}`}>
+                  <span>{grupo.length === 0 ? "—" : `${n}°`}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PodiosCategorias({ stats, meuId, onAbrir }) {
+  return (
+    <div className="st-pods">
+      {stats.boardsOrdem.map((key, idx) => (
+        <MiniPodio key={key} board={stats.boards[key]} meuId={meuId} onAbrir={onAbrir} idx={idx} />
+      ))}
+    </div>
+  );
+}
+
 // ── Prêmios da temporada ──────────────────────────────────────
 function Premios({ premios, onAbrir }) {
   return (
@@ -165,7 +259,7 @@ function Premios({ premios, onAbrir }) {
           onClick={() => onAbrir(p.jogadores[0].id)}
         >
           <div className="st-award-top">
-            <span className="st-award-emoji" aria-hidden="true">{p.emoji}</span>
+            <StatIcon name={p.icone} tone={p.tom} size={30} className="st-award-ico" />
             <span className="st-award-title">{p.titulo}</span>
           </div>
           <p className="st-award-blurb">{p.texto}</p>
@@ -236,7 +330,7 @@ function RaioX({ stats }) {
             <PlayerPhoto nome={a.nome} size={44} />
             <div className="st-pl-info">
               <div className="st-pl-name">
-                <span>{i === 0 && <Star size={12} fill="var(--gold)" color="var(--gold)" style={{ marginRight: 5, verticalAlign: -1 }} />}{a.nome}</span>
+                <span>{i === 0 && <InlineIcon name="coroa" size={14} color="var(--gold)" style={{ marginRight: 6, verticalAlign: -2 }} />}{a.nome}</span>
                 <b>{a.gols} {a.gols === 1 ? "gol" : "gols"}</b>
               </div>
               <div className="st-bar real"><i style={{ width: `${(a.gols / maxReal) * 100}%` }} /></div>
@@ -288,7 +382,8 @@ function RaioX({ stats }) {
         </div>
         {dist.extra > 0 && (
           <p className="st-card-sub" style={{ marginTop: 12, marginBottom: 0 }}>
-            ⚽ <b style={{ color: "var(--gold)" }}>{dist.extra}</b>{" "}
+            <InlineIcon name="gol" size={14} color="var(--gold)" style={{ marginRight: 6, verticalAlign: -2, display: "inline" }} />
+            <b style={{ color: "var(--gold)" }}>{dist.extra}</b>{" "}
             {dist.extra === 1 ? "palpite levou" : "palpites levaram"} o ponto extra por acertar todos os autores.
           </p>
         )}
@@ -320,14 +415,14 @@ function JogoAJogo({ jogos }) {
                   <span className="chip gold"><b>{j.pctCravada}%</b> cravaram</span>
                   <span className="chip">média <b>{dec(j.media, 2)}</b></span>
                   {j.craques.length > 0 && (
-                    <span className="chip">🏅 {j.craques.length <= 2 ? j.craques.map((c) => c.split(" ")[0]).join(" e ") : `${j.craques.length} craques`}</span>
+                    <span className="chip st-chip-ico"><InlineIcon name="craque" color="var(--gold)" /> {j.craques.length <= 2 ? j.craques.map((c) => c.split(" ")[0]).join(" e ") : `${j.craques.length} craques`}</span>
                   )}
                 </div>
               </div>
               <div className="st-tags">
-                {j.destaque === "dificil" && <span className="st-tag hard">Mais traiçoeiro</span>}
-                {j.destaque === "facil" && <span className="st-tag easy">Mais generoso</span>}
-                {j.ehZebra && <span className="st-tag zebra">🦓 Zebra</span>}
+                {j.destaque === "dificil" && <span className="st-tag hard"><InlineIcon name="chamas" size={12} /> Mais traiçoeiro</span>}
+                {j.destaque === "facil" && <span className="st-tag easy"><InlineIcon name="garcom" size={12} /> Mais generoso</span>}
+                {j.ehZebra && <span className="st-tag zebra"><InlineIcon name="zebra" size={12} /> Zebra</span>}
               </div>
             </div>
           );
@@ -345,15 +440,15 @@ function JogoAJogo({ jogos }) {
 // ── Súmula do jogador (modal) ─────────────────────────────────
 function Sumula({ j, onClose }) {
   const grade = [
-    { l: "Pontos",          v: j.pts },
-    { l: "Jogos",           v: j.jogos },
-    { l: "Pts / jogo",      v: dec(j.media, 2) },
-    { l: "Gols de placa",   v: j.cravadas, gold: true },
-    { l: "Assistências",    v: j.assist },
-    { l: "Em branco",       v: j.zeros },
-    { l: "Autores certos",  v: j.autoresPalpitados ? `${j.autoresAcertados}/${j.autoresPalpitados}` : "—" },
-    { l: "Melhor sequência",v: j.melhorSeq },
-    { l: "Craque do jogo",  v: j.mvp },
+    { l: "Pontos",          v: j.pts,        icone: "pontos" },
+    { l: "Jogos",           v: j.jogos,      icone: "jogos" },
+    { l: "Pts / jogo",      v: dec(j.media, 2), icone: "palpites" },
+    { l: "Gols de placa",   v: j.cravadas,   icone: "alvo", gold: true },
+    { l: "Assistências",    v: j.assist,     icone: "garcom" },
+    { l: "Em branco",       v: j.zeros,      icone: "gelo" },
+    { l: "Autores certos",  v: j.autoresPalpitados ? `${j.autoresAcertados}/${j.autoresPalpitados}` : "—", icone: "autores" },
+    { l: "Melhor sequência",v: j.melhorSeq,  icone: "chamas" },
+    { l: "Craque do jogo",  v: j.mvp,        icone: "craque" },
   ];
   const kind = (f) => (f.base === 3 ? "exato" : f.base === 1 ? "parcial" : "zero");
   const melhores = [...j.posicoes].filter((p) => p.posicao <= 3 && p.valor > 0)
@@ -362,10 +457,15 @@ function Sumula({ j, onClose }) {
   return (
     <Modal title="Súmula do jogador" onClose={onClose}>
       <div className="st-sum-head">
-        <Avatar nome={j.nome} size="lg" />
+        <div className="st-sum-avatar">
+          <Avatar nome={j.nome} size="lg" />
+          <StatIcon name={j.estilo.icone} tone={ESTILO_TOM[j.estilo.icone] || "gold"} size={26} className="st-sum-badge" />
+        </div>
         <div>
           <div className="st-sum-name">{j.nome}</div>
-          <span className="chip gold" title={j.estilo.texto}>{j.estilo.emoji} {j.estilo.nome}</span>
+          <span className="chip gold st-chip-ico" title={j.estilo.texto}>
+            <InlineIcon name={j.estilo.icone} color="var(--gold)" /> {j.estilo.nome}
+          </span>
         </div>
       </div>
       <p className="st-sum-style">{j.estilo.texto}</p>
@@ -373,6 +473,7 @@ function Sumula({ j, onClose }) {
       <div className="st-sum-grid">
         {grade.map((g) => (
           <div key={g.l} className={`st-sum-cell ${g.gold ? "gold" : ""}`}>
+            <InlineIcon name={g.icone} size={15} color={g.gold ? "var(--gold)" : "var(--text-3)"} style={{ margin: "0 auto 6px" }} />
             <strong>{g.v}</strong>
             <span>{g.l}</span>
           </div>
@@ -420,8 +521,8 @@ function Sumula({ j, onClose }) {
           <div className="st-sum-label">Pódio por categoria</div>
           <div className="st-chips">
             {melhores.map((p) => (
-              <span key={p.key} className="chip gold">
-                {["🥇", "🥈", "🥉"][p.posicao - 1]} {p.label} · {p.posicao}°
+              <span key={p.key} className="chip gold st-chip-ico">
+                <PodiumMedal pos={p.posicao} /> {p.label} · {p.posicao}°
               </span>
             ))}
           </div>
@@ -523,17 +624,21 @@ export default function EstatisticasPage() {
         <Placares stats={stats} meuId={meuId} onAbrir={setAberto} />
       </Secao>
 
+      <Secao n="02" titulo="Pódio por categoria" sub="Os três primeiros de cada disputa. Empates dividem a posição (+N).">
+        <PodiosCategorias stats={stats} meuId={meuId} onAbrir={setAberto} />
+      </Secao>
+
       {stats.premios.length > 0 && (
-        <Secao n="02" titulo="Prêmios da temporada" sub="Os troféus de cada categoria. Empates dividem o prêmio.">
+        <Secao n="03" titulo="Prêmios da temporada" sub="Os troféus de cada categoria. Empates dividem o prêmio.">
           <Premios premios={stats.premios} onAbrir={setAberto} />
         </Secao>
       )}
 
-      <Secao n="03" titulo="Raio-x do Mengão" sub="O que o bolão aposta, o que realmente acontece em campo.">
+      <Secao n="04" titulo="Raio-x do Mengão" sub="O que o bolão aposta, o que realmente acontece em campo.">
         <RaioX stats={stats} />
       </Secao>
 
-      <Secao n="04" titulo="Jogo a jogo" sub="Como cada partida mexeu com o bolão.">
+      <Secao n="05" titulo="Jogo a jogo" sub="Como cada partida mexeu com o bolão.">
         <JogoAJogo jogos={stats.jogos} />
       </Secao>
 

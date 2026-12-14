@@ -300,7 +300,7 @@ export function buildStats({ participantes = [], partidas = [], palpites = [] })
       key: "sequencia", label: "Sequência", unit: "jogos",
       desc: "Maior série de jogos seguidos pontuando. Quem está embalado não para.",
       valor: (j) => j.melhorSeq,
-      sub: (j) => (j.seqAtual > 0 ? `🔥 em chamas agora: ${j.seqAtual} seguidos` : "sequência atual: zerada"),
+      sub: (j) => (j.seqAtual > 0 ? `em chamas agora: ${j.seqAtual} seguidos` : "sequência atual: zerada"),
     },
     {
       key: "mvp", label: "Craque do jogo", unit: "vezes",
@@ -350,55 +350,55 @@ export function buildStats({ participantes = [], partidas = [], palpites = [] })
 
   const premiosBrutos = [
     {
-      key: "bola-ouro", emoji: "🏆", titulo: "Bola de Ouro", tom: "gold",
+      key: "bola-ouro", icone: "trofeu", titulo: "Bola de Ouro", tom: "gold",
       texto: "Dono da artilharia do bolão.",
       v: vencedores(todos, (j) => j.pts),
       fmt: (v) => `${v} pts`,
     },
     {
-      key: "sniper", emoji: "🎯", titulo: "Sniper", tom: "red",
+      key: "sniper", icone: "alvo", titulo: "Sniper", tom: "red",
       texto: "Quando chuta, é no ângulo. Rei dos placares exatos.",
       v: vencedores(todos, (j) => j.cravadas),
       fmt: (v) => plural(v, "gol de placa", "gols de placa"),
     },
     {
-      key: "garcom", emoji: "🅰️", titulo: "Garçom", tom: "green",
+      key: "garcom", icone: "garcom", titulo: "Garçom", tom: "green",
       texto: "Serve a jogada na bandeja. Acerta os gols do Mengão, o placar fica pra outro.",
       v: vencedores(todos, (j) => j.assist),
       fmt: (v) => plural(v, "assistência", "assistências"),
     },
     {
-      key: "faro", emoji: "🔮", titulo: "Faro de Gol", tom: "violet",
+      key: "faro", icone: "faro", titulo: "Faro de Gol", tom: "violet",
       texto: "Sabe quem vai balançar a rede antes do apito inicial.",
       v: vencedores(todos, (j) => j.autoresAcertados),
       fmt: (v) => plural(v, "autor certo", "autores certos"),
     },
     {
-      key: "chamas", emoji: "🔥", titulo: "Em Chamas", tom: "red",
+      key: "chamas", icone: "chamas", titulo: "Em Chamas", tom: "red",
       texto: "A maior sequência de jogos seguidos pontuando.",
       v: vencedores(todos, (j) => j.melhorSeq, { exige: 1 }),
       fmt: (v) => `${v} jogos seguidos`,
     },
     {
-      key: "perfeita", emoji: "✨", titulo: "Noite Perfeita", tom: "gold",
+      key: "perfeita", icone: "perfeita", titulo: "Noite Perfeita", tom: "gold",
       texto: "Placar e artilheiros no mesmo palpite. Nível Maracanã lotado.",
       v: vencedores(todos, (j) => j.noitesPerfeitas),
       fmt: (v) => plural(v, "noite de 4 pts", "noites de 4 pts"),
     },
     {
-      key: "zebra", emoji: "🦓", titulo: "Caçador de Zebra", tom: "silver",
+      key: "zebra", icone: "zebra", titulo: "Caçador de Zebra", tom: "silver",
       texto: "Cravou o que quase ninguém viu chegar.",
       v: vencedores(todos, (j) => j.zebras),
       fmt: (v) => plural(v, "zebra cravada", "zebras cravadas"),
     },
     {
-      key: "craque", emoji: "🏅", titulo: "Craque do Jogo", tom: "gold",
+      key: "craque", icone: "craque", titulo: "Craque do Jogo", tom: "gold",
       texto: "Melhor da partida mais vezes que todo mundo.",
       v: vencedores(todos, (j) => j.mvp),
       fmt: (v) => plural(v, "troféu", "troféus"),
     },
     {
-      key: "retranca", emoji: "🧤", titulo: "Retranqueiro", tom: "blue",
+      key: "retranca", icone: "retranca", titulo: "Retranqueiro", tom: "blue",
       texto: "Palpita com o ônibus estacionado na frente do gol.",
       v: vencedores(todos, (j) => j.mediaGolsFla, {
         menor: true, elegivel: (j) => j.jogos >= minJogosMedia,
@@ -406,7 +406,7 @@ export function buildStats({ participantes = [], partidas = [], palpites = [] })
       fmt: (v) => `${dec(v, 1)} gols/jogo`,
     },
     {
-      key: "ataque", emoji: "🚀", titulo: "Ataque Total", tom: "red",
+      key: "ataque", icone: "foguete", titulo: "Ataque Total", tom: "red",
       texto: "Pra essa pessoa, todo jogo do Flamengo termina em goleada.",
       v: vencedores(todos, (j) => j.mediaGolsFla, {
         elegivel: (j) => j.jogos >= minJogosMedia,
@@ -414,7 +414,7 @@ export function buildStats({ participantes = [], partidas = [], palpites = [] })
       fmt: (v) => `${dec(v, 1)} gols/jogo`,
     },
     {
-      key: "geladeira", emoji: "🧊", titulo: "Geladeira", tom: "blue",
+      key: "geladeira", icone: "gelo", titulo: "Geladeira", tom: "blue",
       texto: "Maior jejum sem pontuar. O VAR ainda está revendo o lance.",
       v: vencedores(todos, (j) => j.jejumMax, { exige: 1 }),
       fmt: (v) => `${v} jogos em branco`,
@@ -482,20 +482,20 @@ export function buildStats({ participantes = [], partidas = [], palpites = [] })
 
   // "Estilo de jogo" de cada pessoa, para o perfil
   const estiloDe = (j) => {
-    if (j.jogos < 2) return { emoji: "🌱", nome: "Promessa da base", texto: "Poucos jogos ainda — o perfil se forma com o tempo." };
+    if (j.jogos < 2) return { icone: "base", nome: "Promessa da base", texto: "Poucos jogos ainda — o perfil se forma com o tempo." };
     if (kpis.pctCravada > 0 && j.pctCravada >= Math.max(kpis.pctCravada * 1.5, 20))
-      return { emoji: "🎯", nome: "Sniper", texto: "Crava placar com frequência acima da média do bolão." };
+      return { icone: "alvo", nome: "Sniper", texto: "Crava placar com frequência acima da média do bolão." };
     if (j.noitesPerfeitas >= 2)
-      return { emoji: "✨", nome: "Craque de decisão", texto: "Costuma acertar placar e artilheiros juntos." };
+      return { icone: "perfeita", nome: "Craque de decisão", texto: "Costuma acertar placar e artilheiros juntos." };
     if (j.assist > j.cravadas && j.assist >= 2)
-      return { emoji: "🅰️", nome: "Garçom", texto: "Lê bem o jogo do Flamengo, mas o placar exato escapa." };
+      return { icone: "garcom", nome: "Garçom", texto: "Lê bem o jogo do Flamengo, mas o placar exato escapa." };
     if (j.mediaGolsFla >= mediaGolsPalpitada + 0.6)
-      return { emoji: "🚀", nome: "Ataque Total", texto: "Palpita mais gols do Mengão que o resto do bolão." };
+      return { icone: "foguete", nome: "Ataque Total", texto: "Palpita mais gols do Mengão que o resto do bolão." };
     if (j.mediaGolsFla <= mediaGolsPalpitada - 0.6)
-      return { emoji: "🧤", nome: "Retranqueiro", texto: "Palpita placares mais fechados que o resto do bolão." };
+      return { icone: "retranca", nome: "Retranqueiro", texto: "Palpita placares mais fechados que o resto do bolão." };
     if (j.melhorSeq >= 4)
-      return { emoji: "🔥", nome: "Regular", texto: "Costuma emendar jogos seguidos pontuando." };
-    return { emoji: "⚙️", nome: "Meio-campista", texto: "Jogo equilibrado, sem exageros." };
+      return { icone: "chamas", nome: "Regular", texto: "Costuma emendar jogos seguidos pontuando." };
+    return { icone: "engrenagem", nome: "Meio-campista", texto: "Jogo equilibrado, sem exageros." };
   };
   const jogadores = todos.map((j) => ({ ...j, estilo: estiloDe(j), posicoes: posicoes[j.id] ?? [] }));
   const porId = new Map(jogadores.map((j) => [j.id, j]));
