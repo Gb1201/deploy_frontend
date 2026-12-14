@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
-  Home, Calendar, PenLine, BarChart2, Users, ShieldCheck, LogOut,
+  Home, Calendar, PenLine, BarChart2, Users, ShieldCheck, LogOut, Medal,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 
@@ -9,6 +9,7 @@ const LINKS = [
   { to: "/partidas",     label: "Partidas",    Icon: Calendar  },
   { to: "/palpites",     label: "Palpites",    Icon: PenLine, adminOnly: true },
   { to: "/ranking",      label: "Ranking",     Icon: BarChart2 },
+  { to: "/estatisticas", label: "Stats",       Icon: Medal     },
   { to: "/participantes",label: "Jogadores",   Icon: Users, adminOnly: true },
 ];
 

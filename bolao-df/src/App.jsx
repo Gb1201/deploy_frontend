@@ -12,6 +12,7 @@ import HomePage          from "./pages/HomePage";
 import PartidasPage      from "./pages/PartidasPage";
 import PalpitesPage      from "./pages/PalpitesPage";
 import RankingPage       from "./pages/RankingPage";
+import EstatisticasPage  from "./pages/EstatisticasPage";
 import ParticipantesPage from "./pages/ParticipantesPage";
 import AdminLoginPage    from "./pages/AdminLoginPage";
 
@@ -38,6 +39,7 @@ function AppRoutes({ toast }) {
             }
           />
           <Route path="/ranking"       element={<RankingPage />} />
+          <Route path="/estatisticas"  element={<EstatisticasPage />} />
           <Route
             path="/participantes"
             element={
