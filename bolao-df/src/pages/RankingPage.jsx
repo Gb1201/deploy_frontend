@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Trophy, Search, X, ChevronUp, ChevronDown,
-  ArrowUp, ArrowDown, Minus, Star, Crown, Target,
+  ArrowUp, ArrowDown, Minus, Star, Crown, Target, FileDown, Loader2,
 } from "lucide-react";
 import { participantesApi } from "../api";
 import Podium from "../components/Podium";
+import { gerarRankingPdf } from "../pdf/rankingPdf";
 import { Avatar, Spinner, EmptyState, CountUp } from "../components/UI";
 
 const POS_CLS = { 1: "gold", 2: "silver", 3: "bronze" };
@@ -111,6 +112,24 @@ export default function RankingPage() {
     } catch { /* ignora se localStorage bloqueado */ }
   };
 
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [pdfMsg, setPdfMsg] = useState("");
+
+  const baixarPdf = async () => {
+    if (gerandoPdf || ranking.length === 0) return;
+    setGerandoPdf(true);
+    setPdfMsg("");
+    try {
+      const r = await gerarRankingPdf({ ranking, deltas, meuId, relegationFrom: RELEGATION_FROM });
+      if (r === "baixado") setPdfMsg("PDF baixado! É só mandar no grupo.");
+    } catch {
+      setPdfMsg("Não consegui gerar o PDF agora. Tente de novo.");
+    } finally {
+      setGerandoPdf(false);
+      setTimeout(() => setPdfMsg(""), 4000);
+    }
+  };
+
   if (loading) return <Spinner />;
 
   return (
@@ -121,9 +140,16 @@ export default function RankingPage() {
           <h2 className="page-title">Classificação</h2>
         </div>
         {ranking.length > 0 && (
-          <span className="page-count">{ranking.length} jogadores</span>
+          <div className="page-head-actions">
+            <span className="page-count">{ranking.length} jogadores</span>
+            <button className="btn btn-primary pdf-btn" onClick={baixarPdf} disabled={gerandoPdf}>
+              {gerandoPdf ? <Loader2 size={16} className="pdf-spin" /> : <FileDown size={16} />}
+              {gerandoPdf ? "Gerando…" : "Gerar PDF"}
+            </button>
+          </div>
         )}
       </header>
+      {pdfMsg && <div className="pdf-toast" role="status">{pdfMsg}</div>}
 
       {ranking.length === 0 ? (
         <EmptyState icon={Trophy} message="Nenhum participante na classificação ainda." />
