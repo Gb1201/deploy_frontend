@@ -6,8 +6,9 @@ async function request(path, options = {}) {
     ...options,
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Erro inesperado." }));
-    return Promise.reject(err);
+    const err = await res.json().catch(() => ({}));
+    // O backend devolve a mensagem em "mensagem"; as telas leem "message".
+    return Promise.reject({ ...err, message: err.message ?? err.mensagem ?? "Erro inesperado." });
   }
   return res.status === 204 ? null : res.json();
 }
@@ -36,9 +37,11 @@ export const partidasApi = {
   disponiveis:  ()       => api.get("/partidas/disponiveis"),
   buscar:       (id)     => api.get(`/partidas/${id}`),
   cadastrar:    (body)   => api.post("/partidas", body),
+  atualizar:    (id, b)  => api.put(`/partidas/${id}`, b),
   ativar:       (id)     => api.patch(`/partidas/${id}/ativar`),
   cancelar:     ()       => api.patch("/partidas/cancelar-ativo"),
   resultado:    (id, b)  => api.patch(`/partidas/${id}/resultado`, b),
+  corrigirResultado: (id, b) => api.put(`/partidas/${id}/resultado`, b),
 };
 
 // ── Jogadores (elenco do Flamengo + "Gol contra") ─────────────
@@ -49,6 +52,9 @@ export const jogadoresApi = {
 // ── Palpites ──────────────────────────────────────────────────
 export const palpitesApi = {
   registrar:        (body) => api.post("/palpites", body),
+  atualizar:        (id, b) => api.put(`/palpites/${id}`, b),
+  // { pontosExtra: 0 | 1 } = ajuste manual · { pontosExtra: null } = volta ao automático
+  pontoExtra:       (id, b) => api.patch(`/palpites/${id}/ponto-extra`, b),
   porPartida:       (id)   => api.get(`/palpites/partida/${id}`),
   porParticipante:  (id)   => api.get(`/palpites/participante/${id}`),
 };

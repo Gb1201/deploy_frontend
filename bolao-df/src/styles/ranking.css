@@ -1,0 +1,410 @@
+/* ═══════════════════════════════════════════════════════════════
+   RANKING · "Vestiário"
+   Top 3 como camisas rubro-negras penduradas num cabideiro.
+   Usa os tokens do global.css. Prefixos: vs- (palco), jr- (camisa).
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Palco ─────────────────────────────────────────────────── */
+.vs-stage {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  margin-bottom: 18px;
+  padding: 18px 14px 22px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%, rgba(255, 226, 160, 0.12), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 46px),
+    linear-gradient(180deg, #181010, #0d0909);
+}
+
+/* Holofote sobre o líder: acende uma vez quando a página abre */
+.vs-stage::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 62%;
+  height: 80%;
+  transform: translateX(-50%);
+  clip-path: polygon(41% 0, 59% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(255, 236, 190, 0.26), rgba(255, 236, 190, 0) 88%);
+  filter: blur(5px);
+  pointer-events: none;
+  animation: vs-lights 0.9s ease-out both;
+}
+@keyframes vs-lights {
+  0%   { opacity: 0; }
+  35%  { opacity: 0.5; }
+  45%  { opacity: 0.15; }
+  100% { opacity: 1; }
+}
+
+.vs-row {
+  --lw: min(38cqw, 228px); /* largura da camisa do líder */
+  --ow: min(29cqw, 172px); /* largura das demais */
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5cqw;
+}
+
+/* Cabideiro de metal */
+.vs-rail {
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  top: 4px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #d2d6dd, #70757e 55%, #3b3e44);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  z-index: 0;
+}
+
+/* Banco de madeira com as plaquinhas */
+.vs-bench {
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  bottom: 0;
+  height: 94px;
+  background:
+    linear-gradient(180deg, rgba(255, 224, 180, 0.16), transparent 14%),
+    linear-gradient(180deg, #2d211a, #1b1411);
+  border-top: 1px solid rgba(255, 224, 180, 0.2);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.45);
+  z-index: 0;
+}
+
+.vs-slot {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ─── Camisa ────────────────────────────────────────────────── */
+.jr-place-1 { --trim: #F0B429; --trim-lt: #FFE08A; --amp: 5deg; --delay: 0.95s; }
+.jr-place-2 { --trim: #B9BDC6; --trim-lt: #EEF0F4; --amp: 8deg; --delay: 0.5s; }
+.jr-place-3 { --trim: #C98042; --trim-lt: #F2BE8A; --amp: 9deg; --delay: 0.65s; }
+
+/* altura reservada = camisa do líder + cabide, para as plaquinhas alinharem */
+.jr-hang-box {
+  width: 100%;
+  height: calc(var(--lw) * 1.05 + 30px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+/* cabide + camisa balançam juntos a partir do gancho */
+.jr-hang {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 4px;
+  animation: jr-swing 2.4s cubic-bezier(0.25, 0.6, 0.3, 1) var(--delay) backwards;
+}
+@keyframes jr-swing {
+  0%   { transform: rotate(var(--amp)); }
+  22%  { transform: rotate(calc(var(--amp) * -0.72)); }
+  44%  { transform: rotate(calc(var(--amp) * 0.46)); }
+  66%  { transform: rotate(calc(var(--amp) * -0.24)); }
+  84%  { transform: rotate(calc(var(--amp) * 0.1)); }
+  100% { transform: rotate(0); }
+}
+
+.jr-hanger {
+  position: relative;
+  z-index: 2;
+  width: 56px;
+  height: 28px;
+  fill: none;
+  stroke: #a9afb9;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.jr-place-1 .jr-hanger { stroke: var(--trim); }
+
+.jr-btn {
+  position: relative;
+  display: block;
+  width: var(--ow);
+  aspect-ratio: 200 / 210;
+  margin-top: -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  perspective: 900px;
+  container-type: inline-size;
+  -webkit-tap-highlight-color: transparent;
+}
+.jr-place-1 .jr-btn { width: var(--lw); }
+.jr-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.jr-flip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.jr-btn[aria-pressed="true"] .jr-flip { transform: rotateY(180deg); }
+
+.jr-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.55));
+}
+.jr-place-1 .jr-face { filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 20px rgba(240, 180, 41, 0.22)); }
+.jr-front { transform: rotateY(180deg); }
+
+.jr-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.jr-art .jr-trim path { fill: none; stroke: var(--trim); }
+.jr-art .jr-collar  { fill: none; stroke: var(--trim); stroke-width: 5; stroke-linecap: round; }
+.jr-art .jr-neck-in { fill: none; stroke: rgba(0, 0, 0, 0.4); stroke-width: 2; }
+.jr-art .jr-outline { fill: none; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1.5; stroke-linejoin: round; }
+
+/* — costas — */
+.jr-back-ui {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  top: 35%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: var(--font-display);
+  color: var(--trim-lt);
+}
+.jr-name {
+  max-width: 100%;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0.6cqw 0 rgba(0, 0, 0, 0.8), 0 0 2cqw rgba(0, 0, 0, 0.9);
+}
+.jr-name.s1 { font-size: 10.5cqw; }
+.jr-name.s2 { font-size: 8cqw; }
+.jr-name.s3 { font-size: 6.4cqw; }
+.jr-name.s4 { font-size: 5.2cqw; }
+.jr-num {
+  margin-top: 1cqw;
+  font-weight: 900;
+  font-size: 46cqw;
+  line-height: 0.9;
+  -webkit-text-stroke: 1.3cqw #0a0708;
+  paint-order: stroke fill;
+  text-shadow: 0 1.4cqw 0 rgba(0, 0, 0, 0.55);
+}
+
+/* — frente — */
+.jr-front-ui { position: absolute; inset: 0; display: block; font-family: var(--font-display); }
+.jr-place-tag {
+  position: absolute;
+  left: 25%;
+  top: 40%;
+  font-weight: 900;
+  font-size: 9cqw;
+  line-height: 1;
+  color: var(--trim-lt);
+  text-shadow: 0 0.5cqw 0 rgba(0, 0, 0, 0.85), 0 0 1.5cqw rgba(0, 0, 0, 0.9);
+}
+.jr-crest {
+  position: absolute;
+  right: 25%;
+  top: 37%;
+  width: 14cqw;
+  height: 14cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 5cqw;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: repeating-linear-gradient(90deg, #D10B08 0 1.6cqw, #0a0a0a 1.6cqw 3.2cqw);
+  border: 0.7cqw solid var(--trim);
+  text-shadow: 0 0 1cqw #000, 0 0.3cqw 0 #000;
+  box-shadow: 0 0.6cqw 1.5cqw rgba(0, 0, 0, 0.6);
+}
+.jr-star {
+  position: absolute;
+  top: -7.5cqw;
+  left: 50%;
+  transform: translateX(-50%);
+  font-style: normal;
+  font-size: 6.5cqw;
+  line-height: 1;
+  color: var(--trim);
+  text-shadow: 0 0 2cqw rgba(240, 180, 41, 0.7);
+}
+.jr-sponsor {
+  position: absolute;
+  left: 19.5%;
+  right: 19.5%;
+  top: 57%;
+  display: block;
+  padding: 2.4cqw 1.6cqw 2cqw;
+  border-radius: 2.2cqw;
+  background: rgba(8, 6, 7, 0.88);
+  box-shadow: inset 0 0 0 0.5cqw color-mix(in srgb, var(--trim) 55%, transparent);
+  text-align: center;
+}
+.jr-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1cqw; }
+.jr-stats span { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.jr-stats b {
+  font-weight: 900;
+  font-size: 9cqw;
+  line-height: 1;
+  color: #fff;
+}
+.jr-stats span:first-child b { color: var(--trim-lt); }
+.jr-stats em {
+  font-style: normal;
+  font-family: var(--font-body);
+  font-size: 4.2cqw;
+  line-height: 1.3;
+  color: var(--text-2);
+}
+.jr-games {
+  display: block;
+  margin-top: 1.4cqw;
+  padding-top: 1.4cqw;
+  border-top: 0.3cqw solid rgba(255, 255, 255, 0.12);
+  font-family: var(--font-body);
+  font-size: 4.2cqw;
+  color: var(--text-3);
+}
+
+/* ─── Plaquinha no banco ────────────────────────────────────── */
+.vs-meta {
+  position: relative;
+  width: 100%;
+  height: 94px;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.vs-first {
+  flex-shrink: 0;
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(16px, 4.8cqw, 24px);
+  line-height: 1.05;
+  color: var(--text);
+}
+.vs-pts {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(22px, 6.4cqw, 34px);
+  line-height: 1.05;
+  color: var(--trim-lt);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--trim) 35%, transparent);
+}
+.vs-pts small {
+  margin-left: 3px;
+  font-size: 0.48em;
+  font-weight: 700;
+  color: var(--text-2);
+  text-shadow: none;
+}
+.vs-gap {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.vs-me { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); font-size: 9.5px; padding: 2px 9px; }
+.jr-place-1 .vs-gap { color: var(--trim); }
+
+/* ─── Frase do topo ─────────────────────────────────────────── */
+.vs-story {
+  position: relative;
+  z-index: 1;
+  max-width: 46ch;
+  margin: 20px auto 0;
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.vs-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@container (max-width: 420px) {
+  .vs-meta { height: 90px; padding-top: 13px; }
+  .vs-bench { height: 90px; }
+  .vs-gap { font-size: 10.5px; }
+}
+
+/* ─── Tabela: placar eletrônico nos pontos ─────────────────── */
+.rk .rank-pts {
+  display: inline-block;
+  min-width: 52px;
+  padding: 3px 9px 2px;
+  text-align: center;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  border-radius: 6px;
+  color: var(--gold-2);
+  background: #0a0707;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 -8px 12px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 0 14px rgba(240, 180, 41, 0.38);
+}
+.rk .rank-row.zone-rel .rank-pts {
+  color: #FCA5A5;
+  text-shadow: 0 0 14px rgba(248, 113, 113, 0.3);
+}
+
+/* ─── Regras de pontuação: 4 fichas ─────────────────────────── */
+.rk .scoring-grid { grid-template-columns: repeat(4, 1fr); }
+.rk .scoring-tile p { overflow-wrap: anywhere; }
+/* Celular: 2x2, ficha em coluna (o global.css põe em linha, o que espremia o texto) */
+@media (max-width: 640px) {
+  .rk .scoring-grid { grid-template-columns: repeat(2, 1fr); }
+  .rk .scoring-tile { flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+  .rk .scoring-tile .big { font-size: 44px; min-width: 0; }
+}
+.rk .scoring-tile.tx .big { color: var(--red-light); text-shadow: 0 0 24px rgba(255, 74, 61, 0.4); }
+
+/* ─── Movimento reduzido ────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .vs-stage::before,
+  .jr-hang { animation: none; }
+  .jr-flip { transition: none; }
+}

@@ -4,7 +4,7 @@ import {
   ArrowUp, ArrowDown, Minus, Star, Crown, Target, FileDown, Loader2,
 } from "lucide-react";
 import { participantesApi } from "../api";
-import Podium from "../components/Podium";
+import Vestiario from "../components/Vestiario";
 import { gerarRankingPdf } from "../pdf/rankingPdf";
 import { Avatar, Spinner, EmptyState, CountUp } from "../components/UI";
 
@@ -133,7 +133,7 @@ export default function RankingPage() {
   if (loading) return <Spinner />;
 
   return (
-    <div className="container page">
+    <div className="container page rk">
       <header className="page-head">
         <div>
           <span className="eyebrow">Temporada 2027</span>
@@ -155,12 +155,8 @@ export default function RankingPage() {
         <EmptyState icon={Trophy} message="Nenhum participante na classificação ainda." />
       ) : (
         <>
-          {/* Pódio Top 3 */}
-          {top3.length >= 1 && (
-            <div className="card" style={{ marginBottom: 18, paddingTop: 10, overflow: "hidden" }}>
-              <Podium top3={top3} />
-            </div>
-          )}
+          {/* Top 3: camisas penduradas no vestiário */}
+          {top3.length >= 1 && <Vestiario top3={top3} meuId={meuId} />}
 
           {/* Sua posição */}
           {me ? (
@@ -346,6 +342,10 @@ export default function RankingPage() {
               <div className="scoring-tile t1">
                 <span className="big">1<small>PT</small></span>
                 <p>Acertou apenas os gols do Flamengo</p>
+              </div>
+              <div className="scoring-tile tx">
+                <span className="big">+1<small>PT</small></span>
+                <p>Extra por acertar todos os autores dos gols do Flamengo</p>
               </div>
               <div className="scoring-tile t0">
                 <span className="big">0<small>PTS</small></span>

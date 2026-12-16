@@ -1,11 +1,126 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Send, PenLine, Users, ListChecks } from "lucide-react";
+import { Send, PenLine, Users, ListChecks, Pencil } from "lucide-react";
 import { palpitesApi, partidasApi, participantesApi, jogadoresApi } from "../api";
 import {
-  ScoreStepper, ScorersPicker, ScorersList, Spinner, PtsBadge, EmptyState, Avatar, StatusBadge,
+  ScoreStepper, ScorersPicker, ScorersList, Spinner, PtsBadge, EmptyState, Avatar, StatusBadge, Modal,
 } from "../components/UI";
 import { fmtDate, fmtTime, flaGols, prepararArtilheiros } from "../utils";
+
+// ── Ponto extra: modo de ajuste ───────────────────────────────
+// auto = calculado pelos artilheiros · sim/nao = ajuste manual do admin
+const MODOS_EXTRA = [
+  ["auto", "Automático"],
+  ["sim",  "⚽ +1"],
+  ["nao",  "Sem extra"],
+];
+const modoPontoExtra = (p) => {
+  if (!p.pontosExtraManual) return "auto";
+  return (p.pontosExtra ?? 0) > 0 ? "sim" : "nao";
+};
+const extraParaApi = (modo) => (modo === "auto" ? null : modo === "sim" ? 1 : 0);
+
+// ── Modal: Editar Palpite ─────────────────────────────────────
+function EditarPalpiteModal({ palpite, partida, jogadores, onClose, onSave }) {
+  const encerrada = partida?.status === "ENCERRADA";
+  const modoInicial = modoPontoExtra(palpite);
+
+  const [score, setScore]             = useState({ home: palpite.palpiteGolsCasa, away: palpite.palpiteGolsFora });
+  const [artilheiros, setArtilheiros] = useState(palpite.artilheiros ?? []);
+  const [modo, setModo]               = useState(modoInicial);
+  const [erro, setErro]               = useState("");
+  const [saving, setSaving]           = useState(false);
+
+  const golsFla = flaGols(partida, score.home, score.away);
+
+  const handleSave = async () => {
+    const art = prepararArtilheiros(artilheiros, golsFla);
+    if (!art.ok) {
+      setErro(`Escolha o autor de cada um dos ${golsFla} gol(s) do Flamengo, ou deixe todos em branco.`);
+      return;
+    }
+    setErro("");
+    setSaving(true);
+    try {
+      await onSave(
+        { palpiteGolsCasa: score.home, palpiteGolsFora: score.away, artilheiros: art.lista },
+        encerrada && modo !== modoInicial ? modo : null,
+      );
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <Modal
+      title="Editar Palpite"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+            {saving ? "Salvando…" : "Salvar alterações"}
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+        <Avatar nome={palpite.participanteNome} />
+        <span style={{ fontSize: 13, color: "var(--text-2)" }}>
+          Palpite de <strong style={{ color: "var(--text)" }}>{palpite.participanteNome}</strong>
+        </span>
+      </div>
+
+      <ScoreStepper
+        homeTeam={partida.timeCasa}
+        awayTeam={partida.timeFora}
+        home={score.home}
+        away={score.away}
+        onChange={setScore}
+      />
+
+      <ScorersPicker
+        count={golsFla}
+        value={artilheiros}
+        onChange={setArtilheiros}
+        options={jogadores}
+        label="Quem faz os gols do Flamengo?"
+        hint="Opcional: acerte todos os autores e ganhe 1 ponto extra."
+      />
+
+      {encerrada && (
+        <div className="field" style={{ marginTop: 16 }}>
+          <label className="field-label">
+            Ponto extra <span style={{ color: "var(--gold)", fontWeight: 500 }}>(artilheiros)</span>
+          </label>
+          <div className="tab-pills">
+            {MODOS_EXTRA.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                className={`tab-pill ${modo === v ? "active" : ""}`}
+                onClick={() => setModo(v)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 6 }}>
+            Automático compara os artilheiros do palpite com os do resultado. “+1” e “Sem extra”
+            são ajustes manuais e se mantêm mesmo que o resultado seja corrigido.
+          </div>
+        </div>
+      )}
+
+      {erro && (
+        <div style={{ marginTop: 10, fontSize: 13, color: "var(--red-light)" }}>{erro}</div>
+      )}
+      {encerrada && (
+        <div style={{ marginTop: 10, fontSize: 12, color: "var(--text-3)" }}>
+          A partida já foi encerrada: os pontos deste palpite serão recalculados ao salvar.
+        </div>
+      )}
+    </Modal>
+  );
+}
 
 export default function PalpitesPage({ toast }) {
   const location = useLocation();
@@ -24,14 +139,19 @@ export default function PalpitesPage({ toast }) {
   const [saving, setSaving]                 = useState(false);
   const [jogadores,   setJogadores]         = useState([]);
   const [artilheiros, setArtilheiros]       = useState([]);
+  const [editando,    setEditando]          = useState(null);
 
   useEffect(() => {
     Promise.all([
-      partidasApi.disponiveis(),
+      partidasApi.listar(),
       participantesApi.listar(),
       jogadoresApi.listar().catch(() => []),
     ])
-      .then(([p, part, jog]) => { setPartidas(p); setParticipantes(part); setJogadores(jog); })
+      .then(([p, part, jog]) => {
+        setPartidas(p.filter((x) => x.status !== "CANCELADA"));
+        setParticipantes(part);
+        setJogadores(jog);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -58,6 +178,29 @@ export default function PalpitesPage({ toast }) {
     if (partida?.status !== "ENCERRADA") return palpites;
     return [...palpites].sort((a, b) => (b.pontos ?? -1) - (a.pontos ?? -1));
   }, [palpites, partida]);
+
+  const disponiveis = useMemo(() => partidas.filter((p) => p.status !== "ENCERRADA"), [partidas]);
+  const encerradas  = useMemo(
+    () => partidas.filter((p) => p.status === "ENCERRADA").reverse(),
+    [partidas],
+  );
+  const encerrada = partida?.status === "ENCERRADA";
+
+  const handleEditar = async (body, modoExtra) => {
+    try {
+      await palpitesApi.atualizar(editando.id, body);
+      if (modoExtra) {
+        await palpitesApi.pontoExtra(editando.id, { pontosExtra: extraParaApi(modoExtra) });
+      }
+      toast("Palpite atualizado!", "success");
+      setEditando(null);
+    } catch (e) {
+      toast(e.message || "Erro ao atualizar palpite", "error");
+    } finally {
+      const fresh = await palpitesApi.porPartida(selectedId).catch(() => null);
+      if (fresh) setPalpites(fresh);
+    }
+  };
 
   const handleRegistrar = async () => {
     if (!participanteId || !selectedId) {
@@ -124,11 +267,22 @@ export default function PalpitesPage({ toast }) {
             onChange={(e) => setSelectedId(Number(e.target.value) || null)}
           >
             <option value="">Selecione uma partida…</option>
-            {partidas.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.timeCasa} × {p.timeFora} — {fmtDate(p.data)} [{p.status}]
-              </option>
-            ))}
+            <optgroup label="Disponíveis">
+              {disponiveis.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.timeCasa} × {p.timeFora} — {fmtDate(p.data)} [{p.status}]
+                </option>
+              ))}
+            </optgroup>
+            {encerradas.length > 0 && (
+              <optgroup label="Encerradas">
+                {encerradas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.timeCasa} × {p.timeFora} — {fmtDate(p.data)} [{p.status}]
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
@@ -163,8 +317,16 @@ export default function PalpitesPage({ toast }) {
           </div>
         )}
 
-        {/* Form de palpite (apenas se partida selecionada) */}
-        {partida && (
+        {/* Partida encerrada: não aceita novos palpites, só edição */}
+        {partida && encerrada && (
+          <div style={{ marginTop: 14, fontSize: 13, color: "var(--text-2)" }}>
+            Partida encerrada — não aceita novos palpites. Use o lápis nos palpites abaixo para
+            editar o palpite ou ajustar o ponto extra.
+          </div>
+        )}
+
+        {/* Form de palpite (apenas se partida selecionada e ainda aberta) */}
+        {partida && !encerrada && (
           <>
             <div className="divider" />
 
@@ -289,14 +451,39 @@ export default function PalpitesPage({ toast }) {
                         {p.palpiteGolsCasa} × {p.palpiteGolsFora}
                       </div>
                       <ScorersList nomes={p.artilheiros} />
+                      {p.pontosExtraManual && (
+                        <div style={{ fontSize: 11, color: "var(--gold)", marginTop: 4 }}>
+                          ponto extra ajustado manualmente
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <PtsBadge pts={base} extra={p.pontosExtra ?? 0} />
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <PtsBadge pts={base} extra={p.pontosExtra ?? 0} />
+                    <button
+                      className="btn btn-ghost btn-sm btn-icon"
+                      onClick={() => setEditando(p)}
+                      title="Editar palpite"
+                      aria-label={`Editar palpite de ${p.participanteNome}`}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  </div>
                 </div>
               );
             })
           )}
         </div>
+      )}
+
+      {editando && partida && (
+        <EditarPalpiteModal
+          palpite={editando}
+          partida={partida}
+          jogadores={jogadores}
+          onClose={() => setEditando(null)}
+          onSave={handleEditar}
+        />
       )}
     </div>
   );

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   Plus, Play, X, CheckSquare, Calendar, LogOut, ShieldCheck,
-  Trophy, Clock, Radio, Flag, Home as HomeIcon, Plane,
+  Trophy, Clock, Radio, Flag, Home as HomeIcon, Plane, Pencil,
 } from "lucide-react";
 import { partidasApi, jogadoresApi } from "../api";
 import PartidaCard from "../components/PartidaCard";
 import EscudoPicker from "../components/EscudoPicker";
 import { Modal, ScoreStepper, ScorersPicker, Spinner, EmptyState } from "../components/UI";
-import { flaGols, prepararArtilheiros } from "../utils";
+import { flaGols, prepararArtilheiros, isFla } from "../utils";
 import { useAuth } from "../auth/AuthContext";
 
 // ── Estilos locais (apenas layout/animação, nenhuma cor nova) ──
@@ -395,8 +395,121 @@ function NovaPartidaModal({ onClose, onSave, historico = [] }) {
   );
 }
 
+// ── Modal: Editar Partida ─────────────────────────────────────
+function EditarPartidaModal({ partida, onClose, onSave, historico = [] }) {
+  const emCasa = isFla(partida.timeCasa);
+  const temResultado = partida.golsTimeCasa != null && partida.golsTimeFora != null;
+
+  const [form, setForm] = useState({
+    tipo: emCasa ? "Casa" : "Fora",
+    adversario: emCasa ? partida.timeFora : partida.timeCasa,
+    data: partida.data ?? "",
+    horario: partida.horario ? partida.horario.slice(0, 5) : "",
+    estadio: partida.estadio ?? "",
+    escudoAdversario: partida.escudoAdversario ?? "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const handleSave = async () => {
+    setSaving(true);
+    try { await onSave(form); }
+    finally { setSaving(false); }
+  };
+
+  const valid = form.adversario.trim() && form.data && form.horario;
+
+  return (
+    <Modal
+      title="Editar Partida"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
+          <button className="btn btn-primary" onClick={handleSave} disabled={!valid || saving}>
+            {saving ? "Salvando…" : "Salvar alterações"}
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="field">
+          <label className="field-label pp-field-label">Flamengo joga</label>
+          <div
+            className="pp-modal-type-toggle"
+            style={temResultado ? { opacity: 0.5, pointerEvents: "none" } : undefined}
+          >
+            <div
+              className={`pp-modal-type-opt ${form.tipo === "Casa" ? "selected" : ""}`}
+              onClick={() => set("tipo", "Casa")}
+            >
+              <HomeIcon size={15} /> Em casa
+            </div>
+            <div
+              className={`pp-modal-type-opt ${form.tipo === "Fora" ? "selected" : ""}`}
+              onClick={() => set("tipo", "Fora")}
+            >
+              <Plane size={15} /> Fora
+            </div>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 6 }}>
+            {temResultado
+              ? "Não é possível trocar Casa/Fora em partida com resultado."
+              : "Casa/Fora só pode ser trocado enquanto a partida não tiver palpites."}
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="field-label pp-field-label">Adversário</label>
+          <input
+            className="input"
+            placeholder="Ex: Vasco"
+            value={form.adversario}
+            onChange={(e) => set("adversario", e.target.value)}
+          />
+        </div>
+
+        <EscudoPicker
+          nome={form.adversario}
+          value={form.escudoAdversario}
+          onChange={(url) => set("escudoAdversario", url)}
+          historico={historico}
+        />
+
+        <div className="grid-2">
+          <div className="field">
+            <label className="field-label pp-field-label">
+              <Calendar size={13} /> Data
+            </label>
+            <input type="date" className="input" value={form.data} onChange={(e) => set("data", e.target.value)} />
+          </div>
+          <div className="field">
+            <label className="field-label pp-field-label">
+              <Clock size={13} /> Horário
+            </label>
+            <input type="time" className="input" value={form.horario} onChange={(e) => set("horario", e.target.value)} />
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="field-label pp-field-label">
+            <Flag size={13} /> Estádio
+          </label>
+          <input
+            className="input"
+            placeholder="Ex: Maracanã"
+            value={form.estadio}
+            onChange={(e) => set("estadio", e.target.value)}
+          />
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 // ── Modal: Registrar Resultado ────────────────────────────────
-function ResultadoModal({ partida, onClose, onSave }) {
+function ResultadoModal({ partida, onClose, onSave, corrigir = false }) {
   const [score, setScore] = useState({
     home: partida.golsTimeCasa ?? 0,
     away: partida.golsTimeFora ?? 0,
@@ -427,13 +540,13 @@ function ResultadoModal({ partida, onClose, onSave }) {
 
   return (
     <Modal
-      title="Registrar Resultado"
+      title={corrigir ? "Corrigir Resultado" : "Registrar Resultado"}
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
           <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? "Confirmando…" : "Confirmar resultado"}
+            {saving ? "Confirmando…" : corrigir ? "Salvar correção" : "Confirmar resultado"}
           </button>
         </>
       }
@@ -459,7 +572,10 @@ function ResultadoModal({ partida, onClose, onSave }) {
       <div className="info-box pp-info-box" style={{ marginTop: 12, padding: 12 }}>
         <Trophy size={16} style={{ marginTop: 2, flexShrink: 0 }} />
         <span>
-          Ao confirmar, os palpites serão calculados automaticamente:{" "}
+          {corrigir
+            ? "Ao salvar, os pontos de todos os palpites serão recalculados. Pontos extras ajustados manualmente são mantidos. "
+            : "Ao confirmar, os palpites serão calculados automaticamente: "}
+          {" "}
           <strong style={{ color: "var(--gold)" }}>3pts</strong> placar exato ·{" "}
           <strong style={{ color: "var(--green-text)" }}>1pt</strong> gols do Flamengo ·{" "}
           <strong style={{ color: "var(--gold)" }}>+1pt</strong> extra por acertar todos os artilheiros
@@ -490,6 +606,8 @@ export default function PartidasPage({ toast }) {
   const [tab, setTab]           = useState("Todas");
   const [showNova, setShowNova] = useState(false);
   const [resultado, setResultado] = useState(null);
+  const [editando, setEditando]   = useState(null);
+  const [corrigindo, setCorrigindo] = useState(null);
 
   const load = () => {
     setLoading(true);
@@ -552,27 +670,58 @@ export default function PartidasPage({ toast }) {
     }
   };
 
+  const handleEditar = async (form) => {
+    try {
+      await partidasApi.atualizar(editando.id, form);
+      toast("Partida atualizada!", "success");
+      setEditando(null);
+      load();
+    } catch (e) {
+      toast(e.message || "Erro ao atualizar partida", "error");
+    }
+  };
+
+  const handleCorrigir = async (body) => {
+    try {
+      await partidasApi.corrigirResultado(corrigindo.id, body);
+      toast("Resultado corrigido! Pontos recalculados.", "success");
+      setCorrigindo(null);
+      load();
+    } catch (e) {
+      toast(e.message || "Erro ao corrigir resultado", "error");
+    }
+  };
+
   // Build action buttons per partida (somente admin)
   const getActions = (p) => {
     if (!isAdmin) return null;
-    if (p.status === "AGENDADA") return (
+    return (
       <div className="pp-actions-row">
-        <button className="btn btn-success btn-sm" onClick={() => handleAtivar(p.id)}>
-          <Play size={13} /> Ativar bolão
+        {p.status === "AGENDADA" && (
+          <button className="btn btn-success btn-sm" onClick={() => handleAtivar(p.id)}>
+            <Play size={13} /> Ativar bolão
+          </button>
+        )}
+        {p.status === "ATIVA" && (
+          <>
+            <button className="btn btn-ghost btn-sm" onClick={() => setResultado(p)}>
+              <CheckSquare size={13} /> Registrar resultado
+            </button>
+            <button className="btn btn-danger btn-sm" onClick={handleCancelar}>
+              <X size={13} /> Cancelar
+            </button>
+          </>
+        )}
+        {p.status === "ENCERRADA" && (
+          <button className="btn btn-ghost btn-sm" onClick={() => setCorrigindo(p)}>
+            <CheckSquare size={13} /> Corrigir resultado
+          </button>
+        )}
+        <button className="btn btn-ghost btn-sm" onClick={() => setEditando(p)}>
+          <Pencil size={13} /> Editar
         </button>
       </div>
     );
-    if (p.status === "ATIVA") return (
-      <div className="pp-actions-row">
-        <button className="btn btn-ghost btn-sm" onClick={() => setResultado(p)}>
-          <CheckSquare size={13} /> Registrar resultado
-        </button>
-        <button className="btn btn-danger btn-sm" onClick={handleCancelar}>
-          <X size={13} /> Cancelar
-        </button>
-      </div>
-    );
-    return null;
   };
 
   const accentFor = (status) => {
@@ -709,6 +858,22 @@ export default function PartidasPage({ toast }) {
           partida={resultado}
           onClose={() => setResultado(null)}
           onSave={handleResultado}
+        />
+      )}
+      {corrigindo && (
+        <ResultadoModal
+          corrigir
+          partida={corrigindo}
+          onClose={() => setCorrigindo(null)}
+          onSave={handleCorrigir}
+        />
+      )}
+      {editando && (
+        <EditarPartidaModal
+          partida={editando}
+          historico={partidas}
+          onClose={() => setEditando(null)}
+          onSave={handleEditar}
         />
       )}
     </div>
